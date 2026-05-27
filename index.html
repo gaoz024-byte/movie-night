@@ -220,7 +220,25 @@
 
     .body { padding: 16px; }
     .body h2 { margin: 0 0 4px; font-size: 1.1rem; line-height: 1.25; }
+    .body h2 a { color: var(--text); text-decoration-color: rgba(245, 197, 66, .55); }
     .meta { margin: 0 0 14px; min-height: 22px; }
+    .movie-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .danger {
+      min-height: 36px;
+      color: #ffd9d9;
+      background: rgba(255, 119, 119, .14);
+      border: 1px solid rgba(255, 119, 119, .45);
+      border-radius: 6px;
+      padding: 0 12px;
+      font-weight: 800;
+    }
 
     .rating-block {
       display: grid;
@@ -479,6 +497,32 @@
       }
     }
 
+    async function deleteMovie(movie) {
+      var message = "Eliminar \"" + movie.title + "\" de la galeria? Tambien se borraran sus votos.";
+      if (!window.confirm(message)) return;
+
+      if (cloud) {
+        setStatus("Eliminando pelicula...");
+        var result = await cloud.from("movies").delete().eq("id", movie.id);
+        if (result.error) {
+          setStatus("No pude eliminar en Supabase. Ejecuta el SQL actualizado para permitir borrado.");
+          return;
+        }
+        setStatus("Pelicula eliminada.");
+        await loadGallery();
+        return;
+      }
+
+      movies = movies.filter(function(existing) {
+        return String(existing.id) !== String(movie.id);
+      });
+      delete ratings[movie.id];
+      setStoredItem(LOCAL_MOVIES_KEY, JSON.stringify(movies));
+      setStoredItem(LOCAL_RATINGS_KEY, JSON.stringify(ratings));
+      setStatus("Pelicula eliminada del guardado local.");
+      renderMovies();
+    }
+
     function formatVote(value) {
       return Number(value).toFixed(1).replace(".0", "");
     }
@@ -684,9 +728,13 @@
           '<h2>' + title + '</h2>' +
           '<p class="meta">' + escapeHtml(movie.year || "") + '</p>' +
           '<div class="rating-block"><div class="rating-head"><span>Tu voto</span><strong class="mine">' +
-          formatVote(getVote(movie.id, activeUser)) + '/5</strong></div></div><div class="summary"></div>';
+          formatVote(getVote(movie.id, activeUser)) + '/5</strong></div></div><div class="summary"></div>' +
+          '<div class="movie-actions"><button class="danger" type="button">Eliminar</button></div>';
 
         body.querySelector(".rating-block").appendChild(renderStars(movie));
+        body.querySelector(".danger").addEventListener("click", function() {
+          deleteMovie(movie);
+        });
         var summary = body.querySelector(".summary");
         Object.keys(USERS).forEach(function(user) {
           var row = document.createElement("div");

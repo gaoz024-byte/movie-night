@@ -26,9 +26,11 @@ alter table public.ratings enable row level security;
 drop policy if exists "Movie Night read movies" on public.movies;
 drop policy if exists "Movie Night write movies" on public.movies;
 drop policy if exists "Movie Night update movies" on public.movies;
+drop policy if exists "Movie Night delete movies" on public.movies;
 drop policy if exists "Movie Night read ratings" on public.ratings;
 drop policy if exists "Movie Night write ratings" on public.ratings;
 drop policy if exists "Movie Night update ratings" on public.ratings;
+drop policy if exists "Movie Night delete ratings" on public.ratings;
 
 create policy "Movie Night read movies"
 on public.movies for select
@@ -46,6 +48,11 @@ to anon
 using (true)
 with check (true);
 
+create policy "Movie Night delete movies"
+on public.movies for delete
+to anon
+using (true);
+
 create policy "Movie Night read ratings"
 on public.ratings for select
 to anon
@@ -62,6 +69,11 @@ to anon
 using (true)
 with check (true);
 
+create policy "Movie Night delete ratings"
+on public.ratings for delete
+to anon
+using (true);
+
 grant usage on schema public to anon;
-grant select, insert, update on public.movies to anon;
-grant select, insert, update on public.ratings to anon;
+grant select, insert, update, delete on public.movies to anon;
+grant select, insert, update, delete on public.ratings to anon;
