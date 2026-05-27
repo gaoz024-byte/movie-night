@@ -8,9 +8,13 @@ create table if not exists public.movies (
   year text,
   poster_url text,
   overview text,
+  genre_ids jsonb not null default '[]'::jsonb,
   created_by text,
   created_at timestamptz not null default now()
 );
+
+alter table public.movies
+add column if not exists genre_ids jsonb not null default '[]'::jsonb;
 
 create table if not exists public.ratings (
   movie_id uuid not null references public.movies(id) on delete cascade,

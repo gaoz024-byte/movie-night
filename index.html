@@ -136,10 +136,27 @@
       margin-bottom: 24px;
     }
 
-    .search-row {
+    .search-row,
+    .filters-row {
       display: grid;
       grid-template-columns: 1fr auto;
       gap: 10px;
+    }
+
+    .filters-row {
+      grid-template-columns: 1.2fr .8fr .8fr auto;
+      margin-top: 12px;
+    }
+
+    select {
+      width: 100%;
+      min-height: 42px;
+      color: var(--text);
+      background: #111416;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 12px;
+      outline: none;
     }
 
     .status {
@@ -222,6 +239,20 @@
     .body h2 { margin: 0 0 4px; font-size: 1.1rem; line-height: 1.25; }
     .body h2 a { color: var(--text); text-decoration-color: rgba(245, 197, 66, .55); }
     .meta { margin: 0 0 14px; min-height: 22px; }
+    .genres {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tag {
+      color: #1b1711;
+      background: rgba(245, 197, 66, .92);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: .76rem;
+      font-weight: 800;
+    }
     .movie-actions {
       display: flex;
       justify-content: flex-end;
@@ -302,15 +333,66 @@
     .person { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; background: #15191b; border-radius: 6px; }
     .mine { color: var(--ok); }
     .empty-state { grid-column: 1 / -1; padding: 28px; background: rgba(27,31,34,.92); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+    .pager {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      max-width: 1180px;
+      margin: 20px auto 0;
+      color: var(--muted);
+    }
+    .pager .ghost { min-width: 92px; }
     .helper { margin-top: 26px; font-size: .94rem; }
 
     @media (max-width: 700px) {
       .screen { padding: 18px; }
       .topbar { align-items: flex-start; flex-direction: column; }
       .session { justify-content: flex-start; }
-      .search-row { grid-template-columns: 1fr; }
+      .search-row, .filters-row { grid-template-columns: 1fr; }
       .result { grid-template-columns: 50px 1fr; }
       .result .small { grid-column: 1 / -1; width: 100%; }
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .movie {
+        border-radius: 6px;
+      }
+      .body {
+        padding: 10px;
+      }
+      .body h2 {
+        font-size: .9rem;
+      }
+      .meta, .summary, .rating-head {
+        font-size: .78rem;
+      }
+      .genres {
+        display: none;
+      }
+      .stars {
+        gap: 2px;
+      }
+      .star-unit {
+        width: 22px;
+        height: 28px;
+      }
+      .star-bg,
+      .star-fill {
+        font-size: 1.08rem;
+      }
+      .zero {
+        width: 28px;
+        height: 28px;
+      }
+      .movie-actions {
+        justify-content: stretch;
+      }
+      .danger {
+        width: 100%;
+        min-height: 34px;
+      }
     }
   </style>
 </head>
@@ -351,11 +433,34 @@
         <input id="searchInput" placeholder="Buscar pelicula en TMDb, por ejemplo: Titanic">
         <button id="searchButton" class="ghost" type="button">Buscar</button>
       </div>
+      <div class="filters-row">
+        <select id="genreFilter" aria-label="Filtrar por categoria"></select>
+        <select id="ratingFilter" aria-label="Filtrar por puntuacion">
+          <option value="0">Todas las puntuaciones</option>
+          <option value="0.5">0.5+ estrellas</option>
+          <option value="1">1+ estrellas</option>
+          <option value="1.5">1.5+ estrellas</option>
+          <option value="2">2+ estrellas</option>
+          <option value="2.5">2.5+ estrellas</option>
+          <option value="3">3+ estrellas</option>
+          <option value="3.5">3.5+ estrellas</option>
+          <option value="4">4+ estrellas</option>
+          <option value="4.5">4.5+ estrellas</option>
+          <option value="5">5 estrellas</option>
+        </select>
+        <select id="ratingUserFilter" aria-label="Filtrar puntuacion segun usuario">
+          <option value="average">Promedio</option>
+          <option value="Yeli">Yeli</option>
+          <option value="Sergio">Sergio</option>
+        </select>
+        <button id="clearFilters" class="ghost" type="button">Limpiar</button>
+      </div>
       <p id="status" class="status"></p>
       <div id="results" class="results"></div>
     </section>
 
     <section id="movieGrid" class="grid" aria-live="polite"></section>
+    <nav id="pager" class="pager" aria-label="Paginacion"></nav>
 
     <p class="helper">
       Para activar busqueda real y guardado en nube, pega tus claves en CONFIG dentro de este archivo.
@@ -371,6 +476,28 @@
     };
 
     var USERS = { Yeli: "12345", Sergio: "12345" };
+    var TMDB_GENRES = {
+      12: "Aventura",
+      14: "Fantasia",
+      16: "Animacion",
+      18: "Drama",
+      27: "Terror",
+      28: "Accion",
+      35: "Comedia",
+      36: "Historia",
+      37: "Western",
+      53: "Suspenso",
+      80: "Crimen",
+      99: "Documental",
+      878: "Ciencia ficcion",
+      9648: "Misterio",
+      10402: "Musica",
+      10749: "Romance",
+      10751: "Familia",
+      10752: "Guerra",
+      10770: "TV Movie"
+    };
+    var PAGE_SIZE = 10;
     var TMDB_IMAGE = "https://image.tmdb.org/t/p/w500";
     var LOCAL_MOVIES_KEY = "movie-night-gallery-v2";
     var LOCAL_RATINGS_KEY = "movie-night-ratings-v2";
@@ -379,6 +506,7 @@
     var activeUser = getStoredItem(SESSION_KEY);
     var movies = [];
     var ratings = {};
+    var currentPage = 1;
 
     var loginScreen = document.querySelector("#loginScreen");
     var app = document.querySelector("#app");
@@ -393,6 +521,11 @@
     var searchButton = document.querySelector("#searchButton");
     var results = document.querySelector("#results");
     var statusLine = document.querySelector("#status");
+    var genreFilter = document.querySelector("#genreFilter");
+    var ratingFilter = document.querySelector("#ratingFilter");
+    var ratingUserFilter = document.querySelector("#ratingUserFilter");
+    var clearFilters = document.querySelector("#clearFilters");
+    var pager = document.querySelector("#pager");
 
     function isConfigured(value, marker) {
       return value && value.indexOf(marker) === -1;
@@ -482,6 +615,61 @@
       return Number(ratings[movieId][user]);
     }
 
+    function getAverageVote(movieId) {
+      var total = 0;
+      var count = 0;
+      Object.keys(USERS).forEach(function(user) {
+        var vote = getVote(movieId, user);
+        if (vote > 0) {
+          total += vote;
+          count += 1;
+        }
+      });
+      return count ? total / count : 0;
+    }
+
+    function getMovieRatingForFilter(movie) {
+      if (ratingUserFilter.value === "average") return getAverageVote(movie.id);
+      return getVote(movie.id, ratingUserFilter.value);
+    }
+
+    function normalizeGenreIds(value) {
+      if (!value) return [];
+      if (Array.isArray(value)) return value.map(function(id) { return Number(id); });
+      try {
+        var parsed = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed.map(function(id) { return Number(id); }) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function genreName(id) {
+      return TMDB_GENRES[Number(id)] || "Categoria " + id;
+    }
+
+    function populateGenreFilter() {
+      var selected = genreFilter.value;
+      var used = {};
+      movies.forEach(function(movie) {
+        normalizeGenreIds(movie.genre_ids).forEach(function(id) {
+          used[id] = true;
+        });
+      });
+
+      genreFilter.innerHTML = '<option value="">Todas las categorias</option>';
+      Object.keys(used)
+        .sort(function(a, b) { return genreName(a).localeCompare(genreName(b)); })
+        .forEach(function(id) {
+          var option = document.createElement("option");
+          option.value = id;
+          option.textContent = genreName(id);
+          genreFilter.appendChild(option);
+        });
+
+      if (selected && used[selected]) genreFilter.value = selected;
+    }
+
     async function setVote(movieId, user, value) {
       ratings[movieId] = ratings[movieId] || {};
       ratings[movieId][user] = value;
@@ -503,9 +691,14 @@
 
       if (cloud) {
         setStatus("Eliminando pelicula...");
-        var result = await cloud.from("movies").delete().eq("id", movie.id);
+        await cloud.from("ratings").delete().eq("movie_id", movie.id);
+        var result = await cloud.from("movies").delete().eq("id", movie.id).select("id");
         if (result.error) {
           setStatus("No pude eliminar en Supabase. Ejecuta el SQL actualizado para permitir borrado.");
+          return;
+        }
+        if (!result.data || !result.data.length) {
+          setStatus("Supabase no elimino la pelicula. Revisa que ejecutaste el SQL actualizado con permisos delete.");
           return;
         }
         setStatus("Pelicula eliminada.");
@@ -538,6 +731,7 @@
           return;
         }
         movies = movieResult.data || [];
+        movies.forEach(function(movie) { movie.id = String(movie.id); });
         ratings = {};
         (ratingResult.data || []).forEach(function(row) {
           ratings[row.movie_id] = ratings[row.movie_id] || {};
@@ -546,9 +740,11 @@
         setStatus(hasTmdb() ? "" : "Pega tu TMDb API Key en CONFIG para activar la busqueda.");
       } else {
         movies = readJson(LOCAL_MOVIES_KEY, []);
+        movies.forEach(function(movie) { movie.id = String(movie.id); });
         ratings = readJson(LOCAL_RATINGS_KEY, {});
         setStatus(hasTmdb() ? "Modo local: tus peliculas se guardan en este navegador." : "Pega tu TMDb API Key en CONFIG para buscar peliculas.");
       }
+      populateGenreFilter();
       renderMovies();
     }
 
@@ -620,6 +816,7 @@
         year: item.release_date ? item.release_date.slice(0, 4) : "",
         poster_url: poster,
         overview: item.overview || "",
+        genre_ids: item.genre_ids || [],
         created_by: activeUser
       };
 
@@ -631,9 +828,14 @@
           year: movie.year,
           poster_url: movie.poster_url,
           overview: movie.overview,
+          genre_ids: movie.genre_ids,
           created_by: activeUser
         };
         var result = await cloud.from("movies").upsert(payload, { onConflict: "tmdb_id" }).select().single();
+        if (result.error && String(result.error.message || "").indexOf("genre_ids") !== -1) {
+          delete payload.genre_ids;
+          result = await cloud.from("movies").upsert(payload, { onConflict: "tmdb_id" }).select().single();
+        }
         if (result.error) {
           setStatus("No pude guardar en Supabase. Revisa las tablas y permisos.");
           button.textContent = "Agregar";
@@ -697,14 +899,75 @@
       unit.appendChild(button);
     }
 
+    function filteredMovies() {
+      var genre = genreFilter.value;
+      var minRating = Number(ratingFilter.value || 0);
+
+      return movies.filter(function(movie) {
+        var genres = normalizeGenreIds(movie.genre_ids);
+        var genreOk = !genre || genres.indexOf(Number(genre)) !== -1;
+        var ratingOk = !minRating || getMovieRatingForFilter(movie) >= minRating;
+        return genreOk && ratingOk;
+      });
+    }
+
+    function renderPager(totalItems) {
+      var totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      pager.innerHTML = "";
+      if (totalPages <= 1) return;
+
+      var prev = document.createElement("button");
+      prev.className = "ghost";
+      prev.type = "button";
+      prev.textContent = "Anterior";
+      prev.disabled = currentPage <= 1;
+      prev.addEventListener("click", function() {
+        if (currentPage > 1) {
+          currentPage -= 1;
+          renderMovies();
+        }
+      });
+
+      var label = document.createElement("span");
+      label.textContent = "Pagina " + currentPage + " de " + totalPages;
+
+      var next = document.createElement("button");
+      next.className = "ghost";
+      next.type = "button";
+      next.textContent = "Siguiente";
+      next.disabled = currentPage >= totalPages;
+      next.addEventListener("click", function() {
+        if (currentPage < totalPages) {
+          currentPage += 1;
+          renderMovies();
+        }
+      });
+
+      pager.appendChild(prev);
+      pager.appendChild(label);
+      pager.appendChild(next);
+    }
+
     function renderMovies() {
       movieGrid.innerHTML = "";
+      pager.innerHTML = "";
       if (!movies.length) {
         movieGrid.innerHTML = '<div class="empty-state">Tu galeria esta vacia. Busca una pelicula arriba y agregala con un clic.</div>';
         return;
       }
 
-      movies.forEach(function(movie) {
+      var visibleMovies = filteredMovies();
+      var totalPages = Math.max(1, Math.ceil(visibleMovies.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      var start = (currentPage - 1) * PAGE_SIZE;
+      var pageMovies = visibleMovies.slice(start, start + PAGE_SIZE);
+
+      if (!pageMovies.length) {
+        movieGrid.innerHTML = '<div class="empty-state">No hay peliculas que coincidan con esos filtros.</div>';
+        return;
+      }
+
+      pageMovies.forEach(function(movie) {
         var card = document.createElement("article");
         card.className = "movie";
         movie.id = String(movie.id);
@@ -722,11 +985,15 @@
 
         var link = imdbLink(movie);
         var title = link ? '<a href="' + link + '" target="_blank" rel="noreferrer">' + escapeHtml(movie.title) + '</a>' : escapeHtml(movie.title);
+        var genreTags = normalizeGenreIds(movie.genre_ids).slice(0, 3).map(function(id) {
+          return '<span class="tag">' + escapeHtml(genreName(id)) + '</span>';
+        }).join("");
         var body = document.createElement("div");
         body.className = "body";
         body.innerHTML =
           '<h2>' + title + '</h2>' +
           '<p class="meta">' + escapeHtml(movie.year || "") + '</p>' +
+          '<div class="genres">' + genreTags + '</div>' +
           '<div class="rating-block"><div class="rating-head"><span>Tu voto</span><strong class="mine">' +
           formatVote(getVote(movie.id, activeUser)) + '/5</strong></div></div><div class="summary"></div>' +
           '<div class="movie-actions"><button class="danger" type="button">Eliminar</button></div>';
@@ -747,6 +1014,8 @@
         card.appendChild(body);
         movieGrid.appendChild(card);
       });
+
+      renderPager(visibleMovies.length);
     }
 
     function escapeHtml(value) {
@@ -765,6 +1034,27 @@
     searchInput.addEventListener("keydown", function(event) {
       if (event.key === "Enter" || event.keyCode === 13) searchMovies();
     });
+    genreFilter.addEventListener("change", function() {
+      currentPage = 1;
+      renderMovies();
+    });
+    ratingFilter.addEventListener("change", function() {
+      currentPage = 1;
+      renderMovies();
+    });
+    ratingUserFilter.addEventListener("change", function() {
+      currentPage = 1;
+      renderMovies();
+    });
+    clearFilters.addEventListener("click", function() {
+      genreFilter.value = "";
+      ratingFilter.value = "0";
+      ratingUserFilter.value = "average";
+      currentPage = 1;
+      renderMovies();
+    });
+
+    populateGenreFilter();
 
     if (activeUser && USERS[activeUser]) showApp(activeUser);
     else showLogin();
