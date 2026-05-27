@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie Night</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --panel: #1b1f22;
+      --panel-2: #23282c;
+      --text: #f7f0e8;
+      --muted: #aeb6bc;
+      --line: #353c42;
+      --accent: #f5c542;
+      --ok: #78d59a;
+      --danger: #ff7777;
+      --shadow: 0 20px 60px rgba(0, 0, 0, .35);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(rgba(10, 11, 12, .72), rgba(10, 11, 12, .84)),
+        url("assets/oscar-background.png") center / cover fixed,
+        #111315;
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+    button { border: 0; cursor: pointer; }
+
+    .screen { min-height: 100vh; padding: 28px; }
+    .login-screen { display: grid; place-items: center; }
+
+    .login-box, .toolbox {
+      background: rgba(27, 31, 34, .94);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-box {
+      width: min(100%, 390px);
+      padding: 28px;
+    }
+
+    .brand { margin-bottom: 26px; }
+    .brand h1, .topbar h1 {
+      margin: 0 0 8px;
+      line-height: .95;
+      letter-spacing: 0;
+    }
+    .brand h1 { font-size: clamp(2rem, 8vw, 3.4rem); }
+    .topbar h1 { font-size: clamp(2rem, 5vw, 4.6rem); }
+    .brand p, .helper, .status, label, .meta { color: var(--muted); }
+    .brand p, .helper { line-height: 1.5; }
+
+    .field { display: grid; gap: 8px; margin-bottom: 16px; }
+    label { font-size: .92rem; }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      color: var(--text);
+      background: #111416;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 197, 66, .16);
+    }
+
+    .primary, .ghost, .small {
+      min-height: 42px;
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .primary {
+      width: 100%;
+      color: #171410;
+      background: var(--accent);
+    }
+
+    .ghost, .small {
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      padding: 0 14px;
+    }
+
+    .small.added {
+      color: #102015;
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .error { min-height: 22px; margin: 12px 0 0; color: var(--danger); font-size: .92rem; }
+    .app { display: none; }
+
+    .topbar, .toolbox, .grid, .helper {
+      max-width: 1180px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .session {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .toolbox {
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+
+    .search-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .status {
+      min-height: 24px;
+      margin: 10px 0 0;
+      font-size: .94rem;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .result {
+      display: grid;
+      grid-template-columns: 58px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      background: #15191b;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .thumb {
+      width: 58px;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #30363b;
+    }
+
+    .result h3 {
+      margin: 0 0 4px;
+      font-size: .98rem;
+      line-height: 1.2;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 20px;
+    }
+
+    .movie {
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, .24);
+    }
+
+    .poster {
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(140deg, #383a3a, #16191a 58%, #ef6f5e);
+      overflow: hidden;
+    }
+
+    .poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .poster.empty {
+      display: grid;
+      place-items: center;
+      padding: 22px;
+      text-align: center;
+      color: rgba(255, 255, 255, .8);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .body { padding: 16px; }
+    .body h2 { margin: 0 0 4px; font-size: 1.1rem; line-height: 1.25; }
+    .meta { margin: 0 0 14px; min-height: 22px; }
+
+    .rating-block {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .rating-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .stars { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; }
+    .star-unit { position: relative; width: 30px; height: 32px; }
+    .star-bg, .star-fill {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      font-size: 1.42rem;
+      line-height: 1;
+    }
+    .star-bg { color: #5b6065; }
+    .star-fill {
+      color: var(--accent);
+      overflow: hidden;
+      width: var(--fill, 0%);
+      justify-content: start;
+    }
+    .star-hotspot {
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: transparent;
+      color: transparent;
+      padding: 0;
+      z-index: 2;
+    }
+    .star-hotspot.left { left: 0; }
+    .star-hotspot.right { right: 0; }
+
+    .zero {
+      width: 34px;
+      height: 32px;
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .summary { display: grid; gap: 7px; margin-top: 12px; color: var(--muted); font-size: .92rem; }
+    .person { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; background: #15191b; border-radius: 6px; }
+    .mine { color: var(--ok); }
+    .empty-state { grid-column: 1 / -1; padding: 28px; background: rgba(27,31,34,.92); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+    .helper { margin-top: 26px; font-size: .94rem; }
+
+    @media (max-width: 700px) {
+      .screen { padding: 18px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .session { justify-content: flex-start; }
+      .search-row { grid-template-columns: 1fr; }
+      .result { grid-template-columns: 50px 1fr; }
+      .result .small { grid-column: 1 / -1; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main id="loginScreen" class="screen login-screen">
+    <section class="login-box" aria-labelledby="loginTitle">
+      <div class="brand">
+        <h1 id="loginTitle">Movie Night</h1>
+        <p>Entra con tu usuario para buscar peliculas, agregarlas a tu galeria y votarlas.</p>
+      </div>
+
+      <form id="loginForm" action="#" onsubmit="return handleLogin(event)">
+        <div class="field">
+          <label for="username">Usuario</label>
+          <input id="username" name="username" autocomplete="username" placeholder="Yeli o Sergio" required>
+        </div>
+        <div class="field">
+          <label for="password">Contrasena</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="12345" required>
+        </div>
+        <button id="loginButton" class="primary" type="button" onclick="handleLogin(event)">Entrar</button>
+        <p id="loginError" class="error" role="alert"></p>
+      </form>
+    </section>
+  </main>
+
+  <main id="app" class="screen app">
+    <header class="topbar">
+      <h1>Movie Night</h1>
+      <div class="session">
+        <span>Sesion: <strong id="currentUser"></strong></span>
+        <button id="logout" class="ghost" type="button">Salir</button>
+      </div>
+    </header>
+
+    <section class="toolbox">
+      <div class="search-row">
+        <input id="searchInput" placeholder="Buscar pelicula en TMDb, por ejemplo: Titanic">
+        <button id="searchButton" class="ghost" type="button">Buscar</button>
+      </div>
+      <p id="status" class="status"></p>
+      <div id="results" class="results"></div>
+    </section>
+
+    <section id="movieGrid" class="grid" aria-live="polite"></section>
+
+    <p class="helper">
+      Para activar busqueda real y guardado en nube, pega tus claves en CONFIG dentro de este archivo.
+      Sin claves, la galeria funciona con guardado local en este navegador.
+    </p>
+  </main>
+
+  <script>
+    var CONFIG = {
+      TMDB_API_KEY: "PEGA_AQUI_TU_TMDB_API_KEY",
+      SUPABASE_URL: "PEGA_AQUI_TU_SUPABASE_URL",
+      SUPABASE_ANON_KEY: "PEGA_AQUI_TU_SUPABASE_ANON_KEY"
+    };
+
+    var USERS = { Yeli: "12345", Sergio: "12345" };
+    var TMDB_IMAGE = "https://image.tmdb.org/t/p/w500";
+    var LOCAL_MOVIES_KEY = "movie-night-gallery-v2";
+    var LOCAL_RATINGS_KEY = "movie-night-ratings-v2";
+    var SESSION_KEY = "movie-night-session-v1";
+    var cloud = null;
+    var activeUser = getStoredItem(SESSION_KEY);
+    var movies = [];
+    var ratings = {};
+
+    var loginScreen = document.querySelector("#loginScreen");
+    var app = document.querySelector("#app");
+    var loginForm = document.querySelector("#loginForm");
+    var loginError = document.querySelector("#loginError");
+    var currentUser = document.querySelector("#currentUser");
+    var movieGrid = document.querySelector("#movieGrid");
+    var logout = document.querySelector("#logout");
+    var usernameInput = document.querySelector("#username");
+    var passwordInput = document.querySelector("#password");
+    var searchInput = document.querySelector("#searchInput");
+    var searchButton = document.querySelector("#searchButton");
+    var results = document.querySelector("#results");
+    var statusLine = document.querySelector("#status");
+
+    function isConfigured(value, marker) {
+      return value && value.indexOf(marker) === -1;
+    }
+
+    function hasTmdb() {
+      return isConfigured(CONFIG.TMDB_API_KEY, "PEGA_AQUI");
+    }
+
+    function hasSupabase() {
+      return isConfigured(CONFIG.SUPABASE_URL, "PEGA_AQUI") &&
+        isConfigured(CONFIG.SUPABASE_ANON_KEY, "PEGA_AQUI") &&
+        window.supabase;
+    }
+
+    function initCloud() {
+      if (hasSupabase()) {
+        cloud = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+      }
+    }
+
+    function getStoredItem(key) {
+      try { return localStorage.getItem(key) || ""; } catch (error) { return ""; }
+    }
+
+    function setStoredItem(key, value) {
+      try { localStorage.setItem(key, value); } catch (error) {}
+    }
+
+    function removeStoredItem(key) {
+      try { localStorage.removeItem(key); } catch (error) {}
+    }
+
+    function readJson(key, fallback) {
+      try { return JSON.parse(getStoredItem(key)) || fallback; } catch (error) { return fallback; }
+    }
+
+    function normalizeUser(value) {
+      var cleaned = value.replace(/^\s+|\s+$/g, "").toLowerCase();
+      var names = Object.keys(USERS);
+      for (var i = 0; i < names.length; i += 1) {
+        if (names[i].toLowerCase() === cleaned) return names[i];
+      }
+      return "";
+    }
+
+    function setStatus(message) {
+      statusLine.textContent = message || "";
+    }
+
+    function showApp(user) {
+      activeUser = user;
+      setStoredItem(SESSION_KEY, user);
+      currentUser.textContent = user;
+      loginScreen.style.display = "none";
+      app.style.display = "block";
+      loadGallery();
+    }
+
+    function showLogin() {
+      activeUser = "";
+      removeStoredItem(SESSION_KEY);
+      loginScreen.style.display = "grid";
+      app.style.display = "none";
+    }
+
+    function handleLogin(event) {
+      if (event) event.preventDefault();
+      var user = normalizeUser(usernameInput.value);
+      var password = passwordInput.value;
+      if (!user || USERS[user] !== password) {
+        loginError.textContent = "Usuario o contrasena incorrectos.";
+        return false;
+      }
+      loginError.textContent = "";
+      loginForm.reset();
+      showApp(user);
+      return false;
+    }
+
+    function localMovieId(tmdbId) {
+      return "tmdb-" + tmdbId;
+    }
+
+    function getVote(movieId, user) {
+      if (!ratings[movieId] || ratings[movieId][user] === undefined) return 0;
+      return Number(ratings[movieId][user]);
+    }
+
+    async function setVote(movieId, user, value) {
+      ratings[movieId] = ratings[movieId] || {};
+      ratings[movieId][user] = value;
+      setStoredItem(LOCAL_RATINGS_KEY, JSON.stringify(ratings));
+      renderMovies();
+
+      if (cloud) {
+        await cloud.from("ratings").upsert({
+          movie_id: movieId,
+          user_name: user,
+          rating: value
+        }, { onConflict: "movie_id,user_name" });
+      }
+    }
+
+    function formatVote(value) {
+      return Number(value).toFixed(1).replace(".0", "");
+    }
+
+    async function loadGallery() {
+      initCloud();
+      if (cloud) {
+        setStatus("Cargando galeria desde Supabase...");
+        var movieResult = await cloud.from("movies").select("*").order("created_at", { ascending: false });
+        var ratingResult = await cloud.from("ratings").select("*");
+        if (movieResult.error) {
+          setStatus("No pude cargar Supabase. Revisa la URL, la anon key y las tablas.");
+          return;
+        }
+        movies = movieResult.data || [];
+        ratings = {};
+        (ratingResult.data || []).forEach(function(row) {
+          ratings[row.movie_id] = ratings[row.movie_id] || {};
+          ratings[row.movie_id][row.user_name] = row.rating;
+        });
+        setStatus(hasTmdb() ? "" : "Pega tu TMDb API Key en CONFIG para activar la busqueda.");
+      } else {
+        movies = readJson(LOCAL_MOVIES_KEY, []);
+        ratings = readJson(LOCAL_RATINGS_KEY, {});
+        setStatus(hasTmdb() ? "Modo local: tus peliculas se guardan en este navegador." : "Pega tu TMDb API Key en CONFIG para buscar peliculas.");
+      }
+      renderMovies();
+    }
+
+    async function searchMovies() {
+      var query = searchInput.value.replace(/^\s+|\s+$/g, "");
+      results.innerHTML = "";
+      if (!query) {
+        setStatus("Escribe el nombre de una pelicula.");
+        return;
+      }
+      if (!hasTmdb()) {
+        setStatus("Necesitas una API Key de TMDb en CONFIG para buscar peliculas.");
+        return;
+      }
+
+      setStatus("Buscando en TMDb...");
+      var url = "https://api.themoviedb.org/3/search/movie?api_key=" +
+        encodeURIComponent(CONFIG.TMDB_API_KEY) +
+        "&language=es-ES&query=" + encodeURIComponent(query);
+      try {
+        var response = await fetch(url);
+        var data = await response.json();
+        renderResults((data.results || []).slice(0, 8));
+        setStatus(data.results && data.results.length ? "Elige una pelicula para agregarla a tu galeria." : "No encontre resultados.");
+      } catch (error) {
+        setStatus("No pude conectar con TMDb. Revisa tu API Key o tu conexion.");
+      }
+    }
+
+    function renderResults(items) {
+      results.innerHTML = "";
+      items.forEach(function(item) {
+        var poster = item.poster_path ? TMDB_IMAGE + item.poster_path : "";
+        var year = item.release_date ? item.release_date.slice(0, 4) : "";
+        var row = document.createElement("article");
+        row.className = "result";
+        row.innerHTML =
+          (poster ? '<img class="thumb" src="' + poster + '" alt="">' : '<div class="thumb"></div>') +
+          '<div><h3>' + escapeHtml(item.title || "Sin titulo") + '</h3><p class="meta">' + year + '</p></div>' +
+          '<button class="small" type="button">Agregar</button>';
+        row.querySelector("button").addEventListener("click", function() {
+          addMovie(item, this);
+        });
+        results.appendChild(row);
+      });
+    }
+
+    async function fetchImdbId(tmdbId) {
+      if (!hasTmdb()) return "";
+      try {
+        var url = "https://api.themoviedb.org/3/movie/" + tmdbId + "/external_ids?api_key=" + encodeURIComponent(CONFIG.TMDB_API_KEY);
+        var response = await fetch(url);
+        var data = await response.json();
+        return data.imdb_id || "";
+      } catch (error) {
+        return "";
+      }
+    }
+
+    async function addMovie(item, button) {
+      button.textContent = "Agregando...";
+      var imdbId = await fetchImdbId(item.id);
+      var poster = item.poster_path ? TMDB_IMAGE + item.poster_path : "";
+      var movie = {
+        id: localMovieId(item.id),
+        tmdb_id: item.id,
+        imdb_id: imdbId,
+        title: item.title || "Sin titulo",
+        year: item.release_date ? item.release_date.slice(0, 4) : "",
+        poster_url: poster,
+        overview: item.overview || "",
+        created_by: activeUser
+      };
+
+      if (cloud) {
+        var payload = {
+          tmdb_id: movie.tmdb_id,
+          imdb_id: movie.imdb_id,
+          title: movie.title,
+          year: movie.year,
+          poster_url: movie.poster_url,
+          overview: movie.overview,
+          created_by: activeUser
+        };
+        var result = await cloud.from("movies").upsert(payload, { onConflict: "tmdb_id" }).select().single();
+        if (result.error) {
+          setStatus("No pude guardar en Supabase. Revisa las tablas y permisos.");
+          button.textContent = "Agregar";
+          return;
+        }
+        movie = result.data;
+      } else {
+        var exists = movies.some(function(existing) { return existing.tmdb_id === movie.tmdb_id; });
+        if (!exists) {
+          movies.unshift(movie);
+          setStoredItem(LOCAL_MOVIES_KEY, JSON.stringify(movies));
+        }
+      }
+
+      button.textContent = "Agregada";
+      button.className = "small added";
+      await loadGallery();
+    }
+
+    function imdbLink(movie) {
+      return movie.imdb_id ? "https://www.imdb.com/title/" + movie.imdb_id + "/" : "";
+    }
+
+    function renderStars(movie) {
+      var selected = getVote(movie.id, activeUser);
+      var wrapper = document.createElement("div");
+      wrapper.className = "stars";
+      wrapper.setAttribute("aria-label", "Votacion para " + movie.title);
+
+      var zero = document.createElement("button");
+      zero.className = "zero";
+      zero.type = "button";
+      zero.textContent = "0";
+      zero.setAttribute("aria-label", "Votar 0 estrellas");
+      zero.addEventListener("click", function() { setVote(movie.id, activeUser, 0); });
+      wrapper.appendChild(zero);
+
+      for (var star = 1; star <= 5; star += 1) {
+        var unit = document.createElement("span");
+        var fill = selected >= star ? 100 : selected >= star - 0.5 ? 50 : 0;
+        unit.className = "star-unit";
+        unit.style.setProperty("--fill", fill + "%");
+        unit.innerHTML = '<span class="star-bg">★</span><span class="star-fill">★</span>';
+        addStarButton(unit, movie, star - 0.5, "left");
+        addStarButton(unit, movie, star, "right");
+        wrapper.appendChild(unit);
+      }
+      return wrapper;
+    }
+
+    function addStarButton(unit, movie, value, side) {
+      var button = document.createElement("button");
+      button.className = "star-hotspot " + side;
+      button.type = "button";
+      button.setAttribute("aria-label", "Votar " + formatVote(value) + " estrellas");
+      button.setAttribute("data-value", value);
+      button.addEventListener("click", function() {
+        setVote(movie.id, activeUser, Number(this.getAttribute("data-value")));
+      });
+      unit.appendChild(button);
+    }
+
+    function renderMovies() {
+      movieGrid.innerHTML = "";
+      if (!movies.length) {
+        movieGrid.innerHTML = '<div class="empty-state">Tu galeria esta vacia. Busca una pelicula arriba y agregala con un clic.</div>';
+        return;
+      }
+
+      movies.forEach(function(movie) {
+        var card = document.createElement("article");
+        card.className = "movie";
+        var poster = document.createElement("div");
+        poster.className = movie.poster_url ? "poster" : "poster empty";
+        if (movie.poster_url) {
+          var img = document.createElement("img");
+          img.src = movie.poster_url;
+          img.alt = "Poster de " + movie.title;
+          img.loading = "lazy";
+          poster.appendChild(img);
+        } else {
+          poster.textContent = "Poster pendiente";
+        }
+
+        var link = imdbLink(movie);
+        var title = link ? '<a href="' + link + '" target="_blank" rel="noreferrer">' + escapeHtml(movie.title) + '</a>' : escapeHtml(movie.title);
+        var body = document.createElement("div");
+        body.className = "body";
+        body.innerHTML =
+          '<h2>' + title + '</h2>' +
+          '<p class="meta">' + escapeHtml(movie.year || "") + '</p>' +
+          '<div class="rating-block"><div class="rating-head"><span>Tu voto</span><strong class="mine">' +
+          formatVote(getVote(movie.id, activeUser)) + '/5</strong></div></div><div class="summary"></div>';
+
+        body.querySelector(".rating-block").appendChild(renderStars(movie));
+        var summary = body.querySelector(".summary");
+        Object.keys(USERS).forEach(function(user) {
+          var row = document.createElement("div");
+          row.className = "person";
+          row.innerHTML = '<span>' + user + '</span><strong>' + formatVote(getVote(movie.id, user)) + '/5</strong>';
+          summary.appendChild(row);
+        });
+
+        card.appendChild(poster);
+        card.appendChild(body);
+        movieGrid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, function(char) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char];
+      });
+    }
+
+    window.handleLogin = handleLogin;
+    loginForm.addEventListener("submit", handleLogin);
+    passwordInput.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" || event.keyCode === 13) handleLogin(event);
+    });
+    logout.addEventListener("click", showLogin);
+    searchButton.addEventListener("click", searchMovies);
+    searchInput.addEventListener("keydown", function(event) {
+      if (event.key === "Enter" || event.keyCode === 13) searchMovies();
+    });
+
+    if (activeUser && USERS[activeUser]) showApp(activeUser);
+    else showLogin();
+  </script>
+</body>
+</html>
