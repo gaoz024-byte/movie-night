@@ -348,8 +348,8 @@
   <script>
     var CONFIG = {
       TMDB_API_KEY: "63d97c10b6954e7b1018372023cfb9d9",
-      SUPABASE_URL: "PEGA_AQUI_TU_SUPABASE_URL",
-      SUPABASE_ANON_KEY: "PEGA_AQUI_TU_SUPABASE_ANON_KEY"
+      SUPABASE_URL: "https://bhaknxznhxtrtkezwihb.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_H7mQy6YdpECT0qWW6ao9dg_0r7RpRhP"
     };
 
     var USERS = { Yeli: "12345", Sergio: "12345" };
@@ -596,6 +596,7 @@
           return;
         }
         movie = result.data;
+        movie.id = String(movie.id);
       } else {
         var exists = movies.some(function(existing) { return existing.tmdb_id === movie.tmdb_id; });
         if (!exists) {
@@ -662,6 +663,7 @@
       movies.forEach(function(movie) {
         var card = document.createElement("article");
         card.className = "movie";
+        movie.id = String(movie.id);
         var poster = document.createElement("div");
         poster.className = movie.poster_url ? "poster" : "poster empty";
         if (movie.poster_url) {
